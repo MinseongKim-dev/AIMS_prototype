@@ -2,40 +2,43 @@
 
 Environment variables (set before the first call):
   AIMS_BASEMENT      root of the team repository (phi35cfg, common)
-  PHI35_ADAPTER      downstream LoRA folder, e.g. .../phi35-vqarad-e10-s42-v1   (required)
+  PHI35_ADAPTER_VQARAD, PHI35_ADAPTER_SLAKE
+                     downstream LoRA folders, e.g. .../phi35-vqarad-e10-s42-v1   (at least one)
+  PHI35_ENTROPY_VQARAD, PHI35_ENTROPY_SLAKE
+                     entropy.json of each adapter: the gate is its top-5% boundary
+  PHI35_ADAPTER, PHI35_ENTROPY, ENTROPY_THRESHOLD
+                     older names for VQA-RAD only (see demo/datasets.py)
   PHI35_BASE_DIR     local folder of Phi-3.5-vision-instruct (downloaded if empty)
-  PHI35_ENTROPY      entropy.json of the same adapter: the gate is its top-5% boundary
-  ENTROPY_THRESHOLD  explicit gate instead of PHI35_ENTROPY
   PHI35_KB           folder made by `python -m demo.kb` (without it only the baseline runs)
 
-run(image, question) takes a PIL image and returns the /api/infer response.
+run(image, question, answer_type, dataset) takes a PIL image and returns the /api/infer response.
 """
 import os
 import threading
 
 from . import _paths  # noqa: F401
-from .pipeline import run_pipeline, threshold_from_entropy
+from .datasets import configured, resolve
+from .pipeline import run_pipeline
 
 _lock = threading.Lock()        # the CFG hooks live on the shared model: one request at a time
 _engine = None
 
 
-def gate_threshold(adapter):
-    explicit = os.environ.get('ENTROPY_THRESHOLD')
-    if explicit:
-        return float(explicit)
-    path = os.environ.get('PHI35_ENTROPY')
-    if not path:
-        raise RuntimeError('set PHI35_ENTROPY (entropy.json of this adapter) or ENTROPY_THRESHOLD')
-    return threshold_from_entropy(path, os.path.basename(os.path.normpath(adapter)))
+def load_extra_adapter(model, path, name):
+    """Add a second LoRA adapter with the same weights as when it is loaded alone.
+
+    peft 0.12 creates a new adapter's layers in the base dtype (bf16), loads into them and only then casts
+    to fp32, so the weights are rounded. Loading again into the now-fp32 layers keeps them exact.
+    """
+    model.load_adapter(path, adapter_name=name)
+    model.load_adapter(path, adapter_name=name)
 
 
 class Engine:
+    """One base model with one LoRA adapter per configured dataset."""
+
     def __init__(self):
-        adapter = os.environ.get('PHI35_ADAPTER')
-        if not adapter:
-            raise RuntimeError('set PHI35_ADAPTER to the downstream LoRA folder')
-        self.threshold = gate_threshold(adapter)              # settings are checked before the model loads
+        self.configs = configured(os.environ)                 # settings are checked before the model loads
         self.kb = None
         kb_dir = os.environ.get('PHI35_KB')
         if kb_dir:
@@ -44,7 +47,16 @@ class Engine:
             self.kb = (*load_kb(kb_dir), Encoder())
         from phi35cfg import model as model_lib
         base = os.environ.get('PHI35_BASE_DIR', 'Phi-3.5-vision-instruct')
-        self.model, self.processor, self.meta = model_lib.load(base, adapter)
+        first, *others = self.configs
+        self.model, self.processor, self.meta = model_lib.load(base, self.configs[first].adapter)
+        self.adapters = {first: 'default'}                    # dataset -> peft adapter name
+        for name in others:
+            load_extra_adapter(self.model, model_lib.resolve_adapter(self.configs[name].adapter), name)
+            self.adapters[name] = name
+        self.model.eval()
+
+    def use(self, dataset):
+        self.model.set_adapter(self.adapters[dataset])
 
     def generate(self, image, question, reference=None, highlights=None, cfg=False):
         from phi35cfg import generation
@@ -69,8 +81,12 @@ def load():
     return _engine
 
 
-def run(image, question: str, answer_type: str = None) -> dict:
-    """answer_type: 'OPEN' / 'CLOSED'; None guesses it from the question."""
+def run(image, question: str, answer_type: str = None, dataset: str = None) -> dict:
+    """answer_type: 'OPEN' / 'CLOSED'; None guesses it from the question.
+    dataset: 'vqarad' / 'slake'; None takes the first configured one."""
     with _lock:
         engine = load()
-        return run_pipeline(image.convert('RGB'), question, engine, engine.threshold, answer_type)
+        name = resolve(dataset, engine.configs)
+        engine.use(name)
+        result = run_pipeline(image.convert('RGB'), question, engine, engine.configs[name].threshold, answer_type)
+        return {**result, 'dataset': name}

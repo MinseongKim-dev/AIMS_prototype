@@ -57,7 +57,7 @@ function mockInfer(question: string) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { image, question } = body;
+  const { image, question, dataset } = body;
   if (!question || typeof question !== 'string') {
     return NextResponse.json({ error: 'question required' }, { status: 400 });
   }
@@ -67,7 +67,8 @@ export async function POST(req: NextRequest) {
     const upstream = await fetch(`${backend}/infer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: image ?? '', question }),
+      // dataset is optional: JSON.stringify drops it when undefined and the backend takes its default
+      body: JSON.stringify({ image: image ?? '', question, dataset }),
     });
     if (!upstream.ok) {
       const text = await upstream.text();
