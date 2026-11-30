@@ -47,120 +47,301 @@ export default function Page() {
   }
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '20px 16px' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+      {/* Top accent bar */}
+      <div style={{ height: 3, background: 'linear-gradient(90deg, #0369a1 0%, #0284c7 60%, #38bdf8 100%)' }} />
+
       {/* Header */}
-      <div
+      <header
         style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
+          background: 'var(--bg-card)',
           borderBottom: '1px solid var(--border)',
-          paddingBottom: 10,
-          marginBottom: 20,
+          boxShadow: 'var(--shadow-sm)',
         }}
       >
-        <span style={{ fontSize: 15, fontWeight: 500, letterSpacing: '-0.01em' }}>
-          AIMS VQA Demo
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {result && <ConfidenceBadge score={result.uncertainty_score} />}
-          <span style={{ fontSize: 11, color: 'var(--muted)' }}>
-            Phi-3.5V · RAG · Expert-CFG
-          </span>
-        </div>
-      </div>
-
-      {/* Input area */}
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', marginBottom: 20 }}>
-        <ImageUpload onImage={(b64) => setImageB64(b64)} />
-
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <textarea
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="질문을 영어로 입력하세요. (예: Is there opacity in the left lower lobe?)"
-            style={{
-              width: '100%',
-              height: 120,
-              padding: '8px 10px',
-              border: '1px solid var(--border)',
-              resize: 'vertical',
-              fontFamily: 'inherit',
-              fontSize: 14,
-              lineHeight: 1.5,
-              outline: 'none',
-              background: 'var(--bg)',
-              color: 'var(--fg)',
-            }}
-          />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              onClick={run}
-              disabled={loading || !question.trim()}
-              style={{
-                padding: '5px 16px',
-                border: '1px solid var(--fg)',
-                background: loading || !question.trim() ? 'var(--surface)' : 'var(--fg)',
-                color: loading || !question.trim() ? 'var(--muted)' : 'var(--bg)',
-                cursor: loading || !question.trim() ? 'default' : 'pointer',
-                fontFamily: 'inherit',
-                fontSize: 13,
-              }}
-            >
-              {loading ? '분석 중...' : '분석'}
-            </button>
-            <span style={{ fontSize: 11, color: 'var(--muted)' }}>⌘+Enter</span>
-          </div>
-          {error && (
-            <span style={{ fontSize: 13, color: '#c00' }}>{error}</span>
-          )}
-        </div>
-      </div>
-
-      {/* Results */}
-      {result && (
-        <div style={{ border: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex' }}>
-            <ResultPanel
-              label="Baseline"
-              answer={result.baseline_answer}
-              question={question}
-              method="baseline"
-            />
-            <ResultPanel
-              label="w-RAG"
-              answer={result.rag_answer}
-              question={question}
-              method="rag"
-              highlighted={result.gated}
-            />
-            <ResultPanel
-              label="Expert-CFG"
-              answer={result.cfg_answer}
-              question={question}
-              method="cfg"
-              highlighted={result.gated}
-            />
-          </div>
-          <EvidencePanel evidence={result.retrieved_evidence} gated={result.gated} />
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!result && !loading && (
         <div
           style={{
-            border: '1px solid var(--border-light)',
-            padding: '30px 14px',
-            textAlign: 'center',
-            color: 'var(--muted)',
-            fontSize: 13,
+            maxWidth: 1160,
+            margin: '0 auto',
+            padding: '0 20px',
+            height: 52,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
           }}
         >
-          이미지를 올리고 질문을 입력한 뒤 분석 버튼을 누르세요.
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {/* Medical cross icon */}
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden>
+              <rect x="8" y="2" width="6" height="18" rx="1.5" fill="#0369a1" />
+              <rect x="2" y="8" width="18" height="6" rx="1.5" fill="#0369a1" />
+            </svg>
+            <div>
+              <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', letterSpacing: '-0.02em' }}>
+                AIMS
+              </span>
+              <span style={{ fontSize: 15, fontWeight: 400, color: 'var(--fg)', marginLeft: 5, letterSpacing: '-0.02em' }}>
+                VQA Demo
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: 11,
+                color: 'var(--muted)',
+                borderLeft: '1px solid var(--border)',
+                paddingLeft: 12,
+                marginLeft: 4,
+              }}
+            >
+              Medical Visual Question Answering
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {result && <ConfidenceBadge score={result.uncertainty_score} />}
+            <span
+              style={{
+                fontSize: 11,
+                color: 'var(--muted-light)',
+                background: 'var(--surface)',
+                border: '1px solid var(--border-light)',
+                borderRadius: 4,
+                padding: '2px 8px',
+              }}
+            >
+              Phi-3.5V · BiomedCLIP
+            </span>
+          </div>
         </div>
-      )}
+      </header>
+
+      {/* Main */}
+      <main style={{ maxWidth: 1160, margin: '0 auto', padding: '24px 20px' }}>
+
+        {/* Input card */}
+        <div
+          style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            boxShadow: 'var(--shadow-sm)',
+            padding: '20px 24px',
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                color: 'var(--accent)',
+              }}
+            >
+              Case Input
+            </span>
+            <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
+          </div>
+
+          <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+            <ImageUpload onImage={(b64) => setImageB64(b64)} />
+
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
+                Clinical Question
+              </label>
+              <textarea
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="e.g. Is there opacity in the left lower lobe?"
+                style={{
+                  width: '100%',
+                  height: 110,
+                  padding: '10px 12px',
+                  border: '1px solid var(--border)',
+                  borderRadius: 6,
+                  resize: 'vertical',
+                  fontFamily: 'inherit',
+                  fontSize: 14,
+                  lineHeight: 1.6,
+                  outline: 'none',
+                  background: 'var(--bg-card)',
+                  color: 'var(--fg)',
+                  transition: 'border-color 0.15s',
+                }}
+                onFocus={(e) => { e.target.style.borderColor = 'var(--accent-mid)'; }}
+                onBlur={(e) => { e.target.style.borderColor = 'var(--border)'; }}
+              />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button
+                  onClick={run}
+                  disabled={loading || !question.trim()}
+                  style={{
+                    padding: '7px 20px',
+                    borderRadius: 5,
+                    border: 'none',
+                    background:
+                      loading || !question.trim()
+                        ? 'var(--border)'
+                        : 'var(--accent)',
+                    color:
+                      loading || !question.trim()
+                        ? 'var(--muted)'
+                        : '#ffffff',
+                    cursor: loading || !question.trim() ? 'default' : 'pointer',
+                    fontFamily: 'inherit',
+                    fontSize: 13,
+                    fontWeight: 500,
+                    letterSpacing: '0.01em',
+                    transition: 'background 0.15s',
+                  }}
+                >
+                  {loading ? (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <Spinner />
+                      분석 중...
+                    </span>
+                  ) : (
+                    '분석 실행'
+                  )}
+                </button>
+                <span style={{ fontSize: 11, color: 'var(--muted-light)' }}>⌘ + Enter</span>
+                {error && (
+                  <span
+                    style={{
+                      fontSize: 12,
+                      color: '#b91c1c',
+                      background: '#fef2f2',
+                      border: '1px solid #fecaca',
+                      borderRadius: 4,
+                      padding: '2px 10px',
+                    }}
+                  >
+                    {error}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Results */}
+        {result && (
+          <div
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              borderRadius: 8,
+              boxShadow: 'var(--shadow-sm)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                padding: '12px 24px',
+                borderBottom: '1px solid var(--border-light)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: 'var(--accent)',
+                }}
+              >
+                Analysis Results
+              </span>
+              <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
+              <ConfidenceBadge score={result.uncertainty_score} inline />
+            </div>
+
+            <div style={{ display: 'flex' }}>
+              <ResultPanel
+                label="Baseline"
+                answer={result.baseline_answer}
+                question={question}
+                method="baseline"
+              />
+              <ResultPanel
+                label="w-RAG"
+                answer={result.rag_answer}
+                question={question}
+                method="rag"
+                highlighted={result.gated}
+              />
+              <ResultPanel
+                label="Expert-CFG"
+                answer={result.cfg_answer}
+                question={question}
+                method="cfg"
+                highlighted={result.gated}
+              />
+            </div>
+            <EvidencePanel evidence={result.retrieved_evidence} gated={result.gated} />
+          </div>
+        )}
+
+        {/* Empty state */}
+        {!result && !loading && (
+          <div
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px dashed var(--border)',
+              borderRadius: 8,
+              padding: '44px 20px',
+              textAlign: 'center',
+              color: 'var(--muted)',
+            }}
+          >
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none" style={{ margin: '0 auto 12px', display: 'block', opacity: 0.35 }} aria-hidden>
+              <rect x="4" y="4" width="28" height="28" rx="4" stroke="#0369a1" strokeWidth="1.5" />
+              <circle cx="18" cy="16" r="5" stroke="#0369a1" strokeWidth="1.5" />
+              <path d="M11 28c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#0369a1" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4 }}>이미지와 질문을 입력하세요</div>
+            <div style={{ fontSize: 12, color: 'var(--muted-light)' }}>
+              Baseline · w-RAG · Expert-CFG 세 가지 방법을 비교합니다
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div
+          style={{
+            marginTop: 20,
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: 11,
+            color: 'var(--muted-light)',
+          }}
+        >
+          <span>AIMS Lab · Medical VQA Research</span>
+          <span>Baseline / Retrieval-Augmented Generation / Classifier-Free Guidance</span>
+        </div>
+      </main>
     </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 13 13"
+      fill="none"
+      style={{ animation: 'spin 0.8s linear infinite' }}
+      aria-hidden
+    >
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+      <circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.5" strokeOpacity="0.3" />
+      <path d="M6.5 1.5a5 5 0 0 1 5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
