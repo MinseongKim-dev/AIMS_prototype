@@ -56,13 +56,27 @@ function mockInfer(question: string) {
 }
 
 export async function POST(req: NextRequest) {
-  const { question } = await req.json();
+  const body = await req.json();
+  const { image, question } = body;
   if (!question || typeof question !== 'string') {
     return NextResponse.json({ error: 'question required' }, { status: 400 });
   }
 
-  // Simulate latency of a real model call
-  await new Promise((r) => setTimeout(r, 800));
+  const backend = process.env.AIMS_BACKEND_URL;
+  if (backend) {
+    const upstream = await fetch(`${backend}/infer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: image ?? '', question }),
+    });
+    if (!upstream.ok) {
+      const text = await upstream.text();
+      return NextResponse.json({ error: text }, { status: upstream.status });
+    }
+    return NextResponse.json(await upstream.json());
+  }
 
+  // Fallback: mock response (no real model)
+  await new Promise((r) => setTimeout(r, 800));
   return NextResponse.json(mockInfer(question));
 }

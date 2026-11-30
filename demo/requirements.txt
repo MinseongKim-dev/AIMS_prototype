@@ -1,0 +1,11 @@
+transformers==4.44.2
+peft==0.12.0
+accelerate==0.34.2
+torch>=2.1
+Pillow
+open_clip_torch
+fastapi
+uvicorn[standard]
+gradio>=4.0
+python-multipart
+# bitsandbytes intentionally omitted: triton incompatibility breaks LoRA
