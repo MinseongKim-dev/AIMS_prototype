@@ -1,0 +1,8 @@
+# Install the team requirements first: pip install -r aims_basement/phi35/requirements.txt
+# This file adds only the web layer. gradio 4.44.1 is chosen to stay compatible with the pinned
+# huggingface-hub==0.25.2; the combination has not been verified on Colab yet.
+fastapi
+uvicorn
+python-multipart
+gradio==4.44.1
+pydantic<2.11

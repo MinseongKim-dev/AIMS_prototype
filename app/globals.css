@@ -1,19 +1,58 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
-
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
-}
+  /* Page */
+  --bg: #eef2f7;
+  --bg-card: #ffffff;
 
-body {
-  font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  background: var(--background);
-  color: var(--foreground);
-  -webkit-font-smoothing: antialiased;
+  /* Text */
+  --fg: #1a2332;
+  --muted: #60778e;
+  --muted-light: #94a3b8;
+
+  /* Accent — clinical blue */
+  --accent: #0369a1;
+  --accent-mid: #0284c7;
+  --accent-light: #e0f2fe;
+  --accent-xlight: #f0f9ff;
+
+  /* Borders */
+  --border: #d1dce8;
+  --border-light: #e8eef5;
+
+  /* Surfaces */
+  --surface: #f5f8fb;
+
+  /* Status */
+  --certain: #047857;
+  --certain-bg: #ecfdf5;
+  --uncertain: #b45309;
+  --uncertain-bg: #fffbeb;
+
+  /* Methods */
+  --baseline-bar: #64748b;
+  --rag-bar: #0284c7;
+  --cfg-bar: #7c3aed;
+
+  /* Shadow */
+  --shadow-sm: 0 1px 2px rgba(15,30,55,0.06), 0 1px 4px rgba(15,30,55,0.04);
+  --shadow-md: 0 2px 6px rgba(15,30,55,0.08), 0 1px 3px rgba(15,30,55,0.06);
 }
 
 * {
   box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Helvetica Neue', Arial, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-light);
 }
