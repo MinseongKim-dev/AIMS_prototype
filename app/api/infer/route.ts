@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+// Gate of the mock only; the real backend sends its own per-dataset threshold.
+const MOCK_THRESHOLD = 1.5;
+
 // Mock responses keyed by rough question category.
 // Replace this function body with a real call to the phi35cfg backend when ready.
 function mockInfer(question: string) {
@@ -15,7 +18,7 @@ function mockInfer(question: string) {
   let caption: string;
   let similarity: number;
   const uncertainty_score = isOpacity || isFracture ? 2.14 : 0.83;
-  const gated = uncertainty_score >= 1.5;
+  const gated = uncertainty_score >= MOCK_THRESHOLD;
 
   if (isOpacity) {
     baseline_answer = 'Yes, there is an opacity in the left lower lobe.';
@@ -46,8 +49,10 @@ function mockInfer(question: string) {
   const retrieved_evidence = gated && caption ? { caption, similarity } : null;
 
   return {
+    mock: true,
     baseline_answer,
     uncertainty_score,
+    threshold: MOCK_THRESHOLD,
     gated,
     retrieved_evidence,
     rag_answer: gated ? rag_answer : baseline_answer,

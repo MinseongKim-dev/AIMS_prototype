@@ -31,11 +31,11 @@ export default function ImageUpload({ onImage }: Props) {
 
   return (
     <div
+      className="case-upload"
       style={{
         border: `1.5px dashed ${dragging ? 'var(--accent-mid)' : preview ? 'var(--border)' : 'var(--border)'}`,
         borderRadius: 7,
         background: dragging ? 'var(--accent-xlight)' : preview ? '#000' : 'var(--surface)',
-        width: 230,
         minHeight: 190,
         display: 'flex',
         flexDirection: 'column',

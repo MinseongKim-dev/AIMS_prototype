@@ -1,11 +1,12 @@
 import FeedbackButtons from './FeedbackButtons';
 
 interface Props {
-  label: string;
   answer: string;
+  dataset: string;
   question: string;
   method: 'baseline' | 'rag' | 'cfg';
-  highlighted?: boolean;
+  note?: string;
+  hidden: boolean;
 }
 
 const METHOD_COLOR: Record<string, string> = {
@@ -20,65 +21,48 @@ const METHOD_DESC: Record<string, string> = {
   cfg: 'Classifier-free guidance',
 };
 
-export default function ResultPanel({ label, answer, question, method, highlighted }: Props) {
+export default function ResultPanel({ answer, dataset, question, method, note, hidden }: Props) {
   const color = METHOD_COLOR[method];
 
+  // Hidden panels stay mounted so each method keeps its own +1 / -1.
   return (
     <div
       style={{
-        flex: 1,
-        borderLeft: '1px solid var(--border-light)',
-        display: 'flex',
+        display: hidden ? 'none' : 'flex',
         flexDirection: 'column',
         minWidth: 0,
+        border: '1px solid var(--border)',
+        borderRadius: 6,
+        overflow: 'hidden',
       }}
     >
       {/* Method bar */}
-      <div
-        style={{
-          height: 3,
-          background: color,
-          opacity: highlighted || method === 'baseline' ? 1 : 0.4,
-        }}
-      />
+      <div style={{ height: 3, background: color }} />
 
       <div style={{ padding: '12px 16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-        {/* Label */}
-        <div style={{ marginBottom: 8 }}>
-          <div
-            style={{
-              fontSize: 11,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              color: highlighted || method === 'baseline' ? color : 'var(--muted-light)',
-              marginBottom: 1,
-            }}
-          >
-            {label}
-          </div>
-          <div style={{ fontSize: 10, color: 'var(--muted-light)' }}>
-            {METHOD_DESC[method]}
-          </div>
+        <div style={{ fontSize: 11, color: 'var(--muted-light)', marginBottom: 8 }}>
+          {METHOD_DESC[method]}
         </div>
 
         {/* Answer */}
         <div
           style={{
-            flex: 1,
+            minHeight: 72,
             lineHeight: 1.65,
-            fontSize: 14,
+            fontSize: 15,
             color: 'var(--fg)',
-            background: highlighted && method !== 'baseline' ? 'var(--accent-xlight)' : 'transparent',
-            borderRadius: 4,
-            padding: highlighted && method !== 'baseline' ? '8px 10px' : '0',
+            overflowWrap: 'anywhere',
             marginBottom: 10,
           }}
         >
           {answer}
         </div>
 
-        <FeedbackButtons question={question} answer={answer} method={method} />
+        {note && (
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 6 }}>{note}</div>
+        )}
+
+        <FeedbackButtons dataset={dataset} question={question} answer={answer} method={method} />
       </div>
     </div>
   );

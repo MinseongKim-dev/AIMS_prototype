@@ -3,12 +3,13 @@
 import { useState } from 'react';
 
 interface Props {
+  dataset: string;
   question: string;
   answer: string;
   method: 'baseline' | 'rag' | 'cfg';
 }
 
-export default function FeedbackButtons({ question, answer, method }: Props) {
+export default function FeedbackButtons({ dataset, question, answer, method }: Props) {
   const [voted, setVoted] = useState<1 | -1 | null>(null);
 
   async function vote(v: 1 | -1) {
@@ -17,7 +18,7 @@ export default function FeedbackButtons({ question, answer, method }: Props) {
     await fetch('/api/feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, answer, method, vote: v }),
+      body: JSON.stringify({ dataset, question, answer, method, vote: v }),
     });
   }
 

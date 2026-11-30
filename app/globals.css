@@ -56,3 +56,25 @@ body {
 ::selection {
   background: var(--accent-light);
 }
+
+/* Case input, designed for PC: upload beside the question. Stacked only on phones (narrow touch screens). */
+.case-input {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.case-upload {
+  width: clamp(140px, 28vw, 230px);
+}
+
+@media (max-width: 479px) and (pointer: coarse) {
+  .case-input {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .case-upload {
+    width: 100%;
+  }
+}
