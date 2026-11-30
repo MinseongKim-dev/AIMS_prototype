@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+// Mock responses keyed by rough question category.
+// Replace this function body with a real call to the phi35cfg backend when ready.
+function mockInfer(question: string) {
+  const q = question.toLowerCase();
+
+  const isOpacity = q.includes('opaci') || q.includes('consolid') || q.includes('infiltrat');
+  const isFracture = q.includes('fractur') || q.includes('break') || q.includes('crack');
+  const isAbnormal = q.includes('abnormal') || q.includes('finding') || q.includes('lesion');
+
+  let baseline_answer: string;
+  let rag_answer: string;
+  let cfg_answer: string;
+  let caption: string;
+  let similarity: number;
+  const uncertainty_score = isOpacity || isFracture ? 2.14 : 0.83;
+  const gated = uncertainty_score >= 1.5;
+
+  if (isOpacity) {
+    baseline_answer = 'Yes, there is an opacity in the left lower lobe.';
+    rag_answer = 'Yes, bilateral lower lobe opacity is present, consistent with pneumonia.';
+    cfg_answer = 'Yes. The left lower lobe shows a homogeneous opacity with air bronchograms, most consistent with lobar pneumonia.';
+    caption = 'Bilateral lower lobe consolidation with air bronchograms, consistent with lobar pneumonia.';
+    similarity = 0.87;
+  } else if (isFracture) {
+    baseline_answer = 'Yes, a fracture is visible at the cortex.';
+    rag_answer = 'Yes, an acute cortical fracture line is present with periosteal reaction.';
+    cfg_answer = 'Yes. There is a transverse fracture through the mid-diaphysis with no significant displacement, consistent with a stress fracture.';
+    caption = 'Transverse mid-diaphyseal fracture with minimal displacement and periosteal new bone formation.';
+    similarity = 0.81;
+  } else if (isAbnormal) {
+    baseline_answer = 'Yes, there are abnormal findings.';
+    rag_answer = 'Yes, the image demonstrates findings that are outside normal limits.';
+    cfg_answer = 'Yes. The image shows abnormal signal intensity in the region of interest, warranting further evaluation.';
+    caption = 'Abnormal signal intensity with surrounding edema, findings consistent with acute pathology.';
+    similarity = 0.74;
+  } else {
+    baseline_answer = 'No significant abnormality is detected.';
+    rag_answer = 'No significant abnormality is detected.';
+    cfg_answer = 'No significant abnormality is detected.';
+    caption = '';
+    similarity = 0;
+  }
+
+  const retrieved_evidence = gated && caption ? { caption, similarity } : null;
+
+  return {
+    baseline_answer,
+    uncertainty_score,
+    gated,
+    retrieved_evidence,
+    rag_answer: gated ? rag_answer : baseline_answer,
+    cfg_answer: gated ? cfg_answer : baseline_answer,
+  };
+}
+
+export async function POST(req: NextRequest) {
+  const { question } = await req.json();
+  if (!question || typeof question !== 'string') {
+    return NextResponse.json({ error: 'question required' }, { status: 400 });
+  }
+
+  // Simulate latency of a real model call
+  await new Promise((r) => setTimeout(r, 800));
+
+  return NextResponse.json(mockInfer(question));
+}
