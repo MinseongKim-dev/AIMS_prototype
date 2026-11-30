@@ -21,6 +21,7 @@ class InferRequest(BaseModel):
     image: str                          # base64 image, with or without a data: prefix
     question: str
     answer_type: Optional[str] = None   # 'OPEN' / 'CLOSED'; guessed when absent
+    dataset: Optional[str] = None       # 'vqarad' / 'slake'; the first configured one when absent
 
 
 @app.post('/infer')
@@ -38,7 +39,7 @@ def infer(req: InferRequest):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f'invalid image: {e}')
     try:
-        return run(image, req.question.strip(), req.answer_type)
+        return run(image, req.question.strip(), req.answer_type, req.dataset)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:

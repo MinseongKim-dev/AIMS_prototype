@@ -5,11 +5,10 @@ interface Evidence {
 
 interface Props {
   evidence: Evidence | null;
-  gated: boolean;
 }
 
-export default function EvidencePanel({ evidence, gated }: Props) {
-  if (!gated || !evidence) {
+export default function EvidencePanel({ evidence }: Props) {
+  if (!evidence) {
     return (
       <div
         style={{
@@ -32,7 +31,7 @@ export default function EvidencePanel({ evidence, gated }: Props) {
           Retrieved Evidence
         </span>
         <span style={{ fontSize: 12, color: 'var(--muted-light)' }}>
-          — 엔트로피 임계값 미달, RAG 미적용
+          — 검색 결과 없음
         </span>
       </div>
     );

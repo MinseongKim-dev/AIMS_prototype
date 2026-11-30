@@ -1,22 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { appendFileSync, mkdirSync } from 'fs';
 import path from 'path';
+import { feedbackRecord } from '../../../lib/feedback';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { question, answer, method, vote } = body;
+  const entry = feedbackRecord(body, new Date().toISOString());
 
-  if (!question || !answer || !method || vote === undefined) {
+  if (!entry) {
     return NextResponse.json({ error: 'missing fields' }, { status: 400 });
   }
 
-  const record = JSON.stringify({
-    ts: new Date().toISOString(),
-    method,
-    vote,
-    question,
-    answer,
-  });
+  const record = JSON.stringify(entry);
 
   try {
     const dir = path.join(process.cwd(), 'logs');

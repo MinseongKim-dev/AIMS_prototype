@@ -5,6 +5,7 @@ import ImageUpload from '../components/ImageUpload';
 import ConfidenceBadge from '../components/ConfidenceBadge';
 import ResultPanel from '../components/ResultPanel';
 import EvidencePanel from '../components/EvidencePanel';
+import { errorMessage, resultNote } from '../lib/messages';
 
 interface InferResult {
   baseline_answer: string;
@@ -13,7 +14,26 @@ interface InferResult {
   retrieved_evidence: { caption: string; similarity: number } | null;
   rag_answer: string;
   cfg_answer: string;
+  threshold: number;
+  note?: string;
+  mock?: boolean;
+  // What was sent for this result: the inputs may be edited afterwards.
+  asked: { dataset: string; question: string };
 }
+
+const DATASETS = [
+  { value: 'vqarad', label: 'VQA-RAD' },
+  { value: 'slake', label: 'SLAKE' },
+] as const;
+
+const MODES = [
+  { value: 'baseline', label: 'Baseline', field: 'baseline_answer' },
+  { value: 'rag', label: 'w-RAG', field: 'rag_answer' },
+  { value: 'cfg', label: 'Expert-CFG', field: 'cfg_answer' },
+] as const;
+
+type Dataset = (typeof DATASETS)[number]['value'];
+type Mode = (typeof MODES)[number]['value'];
 
 export default function Page() {
   const [imageB64, setImageB64] = useState<string | null>(null);
@@ -21,20 +41,23 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<InferResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dataset, setDataset] = useState<Dataset>('vqarad');
+  const [mode, setMode] = useState<Mode>('baseline');
 
   async function run() {
     if (!question.trim()) return;
     setLoading(true);
     setResult(null);
     setError(null);
+    setMode('baseline');
     try {
       const res = await fetch('/api/infer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: imageB64 ?? '', question }),
+        body: JSON.stringify({ image: imageB64 ?? '', question, dataset }),
       });
-      if (!res.ok) throw new Error(await res.text());
-      setResult(await res.json());
+      if (!res.ok) throw new Error(errorMessage(await res.text(), res.status));
+      setResult({ ...(await res.json()), asked: { dataset, question } });
     } catch (e) {
       setError(e instanceof Error ? e.message : '오류 발생');
     } finally {
@@ -61,9 +84,7 @@ export default function Page() {
       >
         <div
           style={{
-            maxWidth: 1160,
-            margin: '0 auto',
-            padding: '0 20px',
+            padding: '0 24px',
             height: 52,
             display: 'flex',
             alignItems: 'center',
@@ -97,7 +118,6 @@ export default function Page() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {result && <ConfidenceBadge score={result.uncertainty_score} />}
             <span
               style={{
                 fontSize: 11,
@@ -115,7 +135,7 @@ export default function Page() {
       </header>
 
       {/* Main */}
-      <main style={{ maxWidth: 1160, margin: '0 auto', padding: '24px 20px' }}>
+      <main style={{ padding: '24px 24px' }}>
 
         {/* Input card */}
         <div
@@ -143,10 +163,37 @@ export default function Page() {
             <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
           </div>
 
-          <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
+          <div className="case-input">
             <ImageUpload onImage={(b64) => setImageB64(b64)} />
 
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0,display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div role="group" aria-label="데이터셋" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', marginRight: 4 }}>
+                  Dataset
+                </span>
+                {DATASETS.map((d) => (
+                  <button
+                    key={d.value}
+                    type="button"
+                    onClick={() => setDataset(d.value)}
+                    aria-pressed={dataset === d.value}
+                    disabled={loading}
+                    style={{
+                      padding: '4px 14px',
+                      borderRadius: 5,
+                      border: `1px solid ${dataset === d.value ? 'var(--accent)' : 'var(--border)'}`,
+                      background: dataset === d.value ? 'var(--accent)' : 'var(--bg-card)',
+                      color: dataset === d.value ? '#ffffff' : 'var(--muted)',
+                      cursor: loading ? 'default' : 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 12,
+                      fontWeight: 500,
+                    }}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
               <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
                 Clinical Question
               </label>
@@ -173,7 +220,7 @@ export default function Page() {
                 onFocus={(e) => { e.target.style.borderColor = 'var(--accent-mid)'; }}
                 onBlur={(e) => { e.target.style.borderColor = 'var(--border)'; }}
               />
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <button
                   onClick={run}
                   disabled={loading || !question.trim()}
@@ -206,7 +253,7 @@ export default function Page() {
                     '분석 실행'
                   )}
                 </button>
-                <span style={{ fontSize: 11, color: 'var(--muted-light)' }}>⌘ + Enter</span>
+                <span style={{ fontSize: 11, color: 'var(--muted-light)' }}>Ctrl / ⌘ + Enter</span>
                 {error && (
                   <span
                     style={{
@@ -234,7 +281,6 @@ export default function Page() {
               border: '1px solid var(--border)',
               borderRadius: 8,
               boxShadow: 'var(--shadow-sm)',
-              overflow: 'hidden',
             }}
           >
             <div
@@ -257,33 +303,73 @@ export default function Page() {
               >
                 Analysis Results
               </span>
+              {result.mock && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--muted)',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 4,
+                    padding: '1px 8px',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  예시 답
+                </span>
+              )}
               <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
-              <ConfidenceBadge score={result.uncertainty_score} inline />
+              <ConfidenceBadge
+                score={result.uncertainty_score}
+                threshold={result.threshold}
+                gated={result.gated}
+              />
             </div>
 
-            <div style={{ display: 'flex' }}>
-              <ResultPanel
-                label="Baseline"
-                answer={result.baseline_answer}
-                question={question}
-                method="baseline"
-              />
-              <ResultPanel
-                label="w-RAG"
-                answer={result.rag_answer}
-                question={question}
-                method="rag"
-                highlighted={result.gated}
-              />
-              <ResultPanel
-                label="Expert-CFG"
-                answer={result.cfg_answer}
-                question={question}
-                method="cfg"
-                highlighted={result.gated}
-              />
+            <div style={{ padding: '14px 16px' }}>
+              <div
+                role="radiogroup"
+                aria-label="답변 모드"
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 28px', marginBottom: 12 }}
+              >
+                {MODES.map((m) => (
+                  <label
+                    key={m.value}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 13,
+                      fontWeight: mode === m.value ? 600 : 400,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="mode"
+                      value={m.value}
+                      checked={mode === m.value}
+                      onChange={() => setMode(m.value)}
+                      style={{ accentColor: 'var(--accent)' }}
+                    />
+                    {m.label}
+                  </label>
+                ))}
+              </div>
+
+              {MODES.map((m) => (
+                <ResultPanel
+                  key={m.value}
+                  answer={result[m.field]}
+                  dataset={result.asked.dataset}
+                  question={result.asked.question}
+                  method={m.value}
+                  note={resultNote(result, m.value)}
+                  hidden={mode !== m.value}
+                />
+              ))}
             </div>
-            <EvidencePanel evidence={result.retrieved_evidence} gated={result.gated} />
+            {mode !== 'baseline' && result.gated && <EvidencePanel evidence={result.retrieved_evidence} />}
           </div>
         )}
 
