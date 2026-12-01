@@ -1,7 +1,10 @@
 # Install the team requirements first: pip install -r aims_basement/phi35/requirements.txt
 # This file adds only the web layer. gradio 4.44.1 is chosen to stay compatible with the pinned
 # huggingface-hub==0.25.2; the combination has not been verified on Colab yet.
-fastapi
+# gradio 4.44.1 renders its page with the old TemplateResponse call, which starlette 1.x rejects
+# ("TypeError: unhashable type: 'dict'"). fastapi 0.115 keeps starlette below 0.47.
+fastapi>=0.115,<0.116
+starlette<0.47
 uvicorn
 python-multipart
 gradio==4.44.1
