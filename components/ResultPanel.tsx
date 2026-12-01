@@ -15,12 +15,6 @@ const METHOD_COLOR: Record<string, string> = {
   cfg: 'var(--cfg-bar)',
 };
 
-const METHOD_DESC: Record<string, string> = {
-  baseline: 'No context',
-  rag: 'Retrieval-augmented',
-  cfg: 'Classifier-free guidance',
-};
-
 export default function ResultPanel({ answer, dataset, question, method, note, hidden }: Props) {
   const color = METHOD_COLOR[method];
 
@@ -40,10 +34,6 @@ export default function ResultPanel({ answer, dataset, question, method, note, h
       <div style={{ height: 3, background: color }} />
 
       <div style={{ padding: '12px 16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ fontSize: 11, color: 'var(--muted-light)', marginBottom: 8 }}>
-          {METHOD_DESC[method]}
-        </div>
-
         {/* Answer */}
         <div
           style={{

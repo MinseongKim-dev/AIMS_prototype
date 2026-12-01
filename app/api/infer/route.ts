@@ -17,6 +17,7 @@ function mockInfer(question: string) {
   let cfg_answer: string;
   let caption: string;
   let similarity: number;
+  let highlights: string[] = [];
   const uncertainty_score = isOpacity || isFracture ? 2.14 : 0.83;
   const gated = uncertainty_score >= MOCK_THRESHOLD;
 
@@ -26,18 +27,21 @@ function mockInfer(question: string) {
     cfg_answer = 'Yes. The left lower lobe shows a homogeneous opacity with air bronchograms, most consistent with lobar pneumonia.';
     caption = 'Bilateral lower lobe consolidation with air bronchograms, consistent with lobar pneumonia.';
     similarity = 0.87;
+    highlights = ['consolidation', 'air bronchograms'];
   } else if (isFracture) {
     baseline_answer = 'Yes, a fracture is visible at the cortex.';
     rag_answer = 'Yes, an acute cortical fracture line is present with periosteal reaction.';
     cfg_answer = 'Yes. There is a transverse fracture through the mid-diaphysis with no significant displacement, consistent with a stress fracture.';
     caption = 'Transverse mid-diaphyseal fracture with minimal displacement and periosteal new bone formation.';
     similarity = 0.81;
+    highlights = ['mid-diaphyseal fracture', 'periosteal new bone'];
   } else if (isAbnormal) {
     baseline_answer = 'Yes, there are abnormal findings.';
     rag_answer = 'Yes, the image demonstrates findings that are outside normal limits.';
     cfg_answer = 'Yes. The image shows abnormal signal intensity in the region of interest, warranting further evaluation.';
     caption = 'Abnormal signal intensity with surrounding edema, findings consistent with acute pathology.';
     similarity = 0.74;
+    highlights = ['abnormal signal intensity', 'edema'];
   } else {
     baseline_answer = 'No significant abnormality is detected.';
     rag_answer = 'No significant abnormality is detected.';
@@ -55,6 +59,7 @@ function mockInfer(question: string) {
     threshold: MOCK_THRESHOLD,
     gated,
     retrieved_evidence,
+    highlights: retrieved_evidence ? highlights : [],
     rag_answer: gated ? rag_answer : baseline_answer,
     cfg_answer: gated ? cfg_answer : baseline_answer,
   };

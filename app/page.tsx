@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ImageUpload from '../components/ImageUpload';
 import ConfidenceBadge from '../components/ConfidenceBadge';
 import ResultPanel from '../components/ResultPanel';
 import EvidencePanel from '../components/EvidencePanel';
 import { errorMessage, resultNote } from '../lib/messages';
+import { EXAMPLES, blockedReason, hasKorean } from '../lib/input';
+import { shownHighlights } from '../lib/highlights';
 
 interface InferResult {
   baseline_answer: string;
@@ -17,6 +19,8 @@ interface InferResult {
   threshold: number;
   note?: string;
   mock?: boolean;
+  highlights?: string[];
+  cfg_applied?: boolean;
   // What was sent for this result: the inputs may be edited afterwards.
   asked: { dataset: string; question: string };
 }
@@ -27,9 +31,9 @@ const DATASETS = [
 ] as const;
 
 const MODES = [
-  { value: 'baseline', label: 'Baseline', field: 'baseline_answer' },
-  { value: 'rag', label: 'w-RAG', field: 'rag_answer' },
-  { value: 'cfg', label: 'Expert-CFG', field: 'cfg_answer' },
+  { value: 'baseline', label: 'Baseline', field: 'baseline_answer', help: '영상과 질문만으로 답합니다.' },
+  { value: 'rag', label: 'w-RAG', field: 'rag_answer', help: '검색한 유사 사례의 설명을 함께 보고 답합니다.' },
+  { value: 'cfg', label: 'Expert-CFG', field: 'cfg_answer', help: '유사 사례에서 중요한 말을 강조해 답합니다.' },
 ] as const;
 
 type Dataset = (typeof DATASETS)[number]['value'];
@@ -44,8 +48,17 @@ export default function Page() {
   const [dataset, setDataset] = useState<Dataset>('vqarad');
   const [mode, setMode] = useState<Mode>('baseline');
 
+  const blocked = blockedReason(imageB64 !== null, question);
+
+  // A result belongs to the image it was made from.
+  function changeImage(b64: string | null) {
+    setImageB64(b64);
+    setResult(null);
+    setError(null);
+  }
+
   async function run() {
-    if (!question.trim()) return;
+    if (loading || blocked) return;
     setLoading(true);
     setResult(null);
     setError(null);
@@ -54,7 +67,7 @@ export default function Page() {
       const res = await fetch('/api/infer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: imageB64 ?? '', question, dataset }),
+        body: JSON.stringify({ image: imageB64, question, dataset }),
       });
       if (!res.ok) throw new Error(errorMessage(await res.text(), res.status));
       setResult({ ...(await res.json()), asked: { dataset, question } });
@@ -163,8 +176,12 @@ export default function Page() {
             <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
           </div>
 
+          <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--muted)' }}>
+            영상을 올리고 영어로 질문하세요.
+          </p>
+
           <div className="case-input">
-            <ImageUpload onImage={(b64) => setImageB64(b64)} />
+            <ImageUpload onImage={changeImage} disabled={loading} />
 
             <div style={{ flex: 1, minWidth: 0,display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div role="group" aria-label="데이터셋" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
@@ -194,10 +211,37 @@ export default function Page() {
                   </button>
                 ))}
               </div>
-              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', marginRight: 4 }}>
+                  예시 질문
+                </span>
+                {EXAMPLES[dataset].map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => setQuestion(example)}
+                    disabled={loading}
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: 20,
+                      border: '1px solid var(--border)',
+                      background: 'var(--surface)',
+                      color: 'var(--accent)',
+                      cursor: loading ? 'default' : 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 12,
+                      textAlign: 'left',
+                    }}
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+              <label htmlFor="question" style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>
                 Clinical Question
               </label>
               <textarea
+                id="question"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyDown={onKeyDown}
@@ -220,23 +264,22 @@ export default function Page() {
                 onFocus={(e) => { e.target.style.borderColor = 'var(--accent-mid)'; }}
                 onBlur={(e) => { e.target.style.borderColor = 'var(--border)'; }}
               />
+              {hasKorean(question) && (
+                <div style={{ fontSize: 12, color: 'var(--uncertain)' }}>
+                  모델은 영어 질문으로 학습했습니다. 영어로 써 주세요.
+                </div>
+              )}
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                 <button
                   onClick={run}
-                  disabled={loading || !question.trim()}
+                  disabled={loading || blocked !== null}
                   style={{
                     padding: '7px 20px',
                     borderRadius: 5,
                     border: 'none',
-                    background:
-                      loading || !question.trim()
-                        ? 'var(--border)'
-                        : 'var(--accent)',
-                    color:
-                      loading || !question.trim()
-                        ? 'var(--muted)'
-                        : '#ffffff',
-                    cursor: loading || !question.trim() ? 'default' : 'pointer',
+                    background: loading || blocked ? 'var(--border)' : 'var(--accent)',
+                    color: loading || blocked ? 'var(--muted)' : '#ffffff',
+                    cursor: loading || blocked ? 'default' : 'pointer',
                     fontFamily: 'inherit',
                     fontSize: 13,
                     fontWeight: 500,
@@ -253,7 +296,13 @@ export default function Page() {
                     '분석 실행'
                   )}
                 </button>
-                <span style={{ fontSize: 11, color: 'var(--muted-light)' }}>Ctrl / ⌘ + Enter</span>
+                {loading ? (
+                  <Elapsed />
+                ) : (
+                  <span style={{ fontSize: 12, color: blocked ? 'var(--muted)' : 'var(--muted-light)' }}>
+                    {blocked ?? 'Ctrl / ⌘ + Enter'}
+                  </span>
+                )}
                 {error && (
                   <span
                     style={{
@@ -357,6 +406,10 @@ export default function Page() {
                 ))}
               </div>
 
+              <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 10 }}>
+                {MODES.find((m) => m.value === mode)?.help}
+              </div>
+
               {MODES.map((m) => (
                 <ResultPanel
                   key={m.value}
@@ -369,7 +422,12 @@ export default function Page() {
                 />
               ))}
             </div>
-            {mode !== 'baseline' && result.gated && <EvidencePanel evidence={result.retrieved_evidence} />}
+            {mode !== 'baseline' && result.gated && (
+              <EvidencePanel
+                evidence={result.retrieved_evidence}
+                highlights={mode === 'cfg' ? shownHighlights(result) : undefined}
+              />
+            )}
           </div>
         )}
 
@@ -390,7 +448,7 @@ export default function Page() {
               <circle cx="18" cy="16" r="5" stroke="#0369a1" strokeWidth="1.5" />
               <path d="M11 28c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#0369a1" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
-            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4 }}>이미지와 질문을 입력하세요</div>
+            <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 4 }}>분석 결과가 여기에 표시됩니다</div>
             <div style={{ fontSize: 12, color: 'var(--muted-light)' }}>
               Baseline · w-RAG · Expert-CFG 세 가지 방법을 비교합니다
             </div>
@@ -412,6 +470,23 @@ export default function Page() {
         </div>
       </main>
     </div>
+  );
+}
+
+// Seconds since the request was sent; mounted only while it runs.
+function Elapsed() {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const started = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 500);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+      {seconds}초 경과 · 모델 첫 실행은 몇 분 걸릴 수 있습니다
+    </span>
   );
 }
 
