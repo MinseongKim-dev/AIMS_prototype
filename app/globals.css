@@ -57,6 +57,47 @@ body {
   background: var(--accent-light);
 }
 
+/* Pipeline trace: four steps in a row, two by two on narrow screens. */
+.trace-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.trace-step + .trace-step::before {
+  content: '›';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: var(--muted-light);
+}
+
+@media (max-width: 719px) {
+  .trace-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trace-step:nth-child(odd)::before {
+    content: none;
+  }
+}
+
+.trace-running {
+  animation: trace-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes trace-pulse {
+  50% { border-color: var(--accent-mid); box-shadow: 0 0 0 2px var(--accent-light); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trace-running {
+    animation: none;
+  }
+}
+
 /* Case input, designed for PC: upload beside the question. Stacked only on phones (narrow touch screens). */
 .case-input {
   display: flex;

@@ -5,7 +5,8 @@ import { fileProblem } from '../lib/input';
 import { createLatest } from '../lib/latest';
 
 interface Props {
-  onImage: (base64: string | null) => void;
+  preview: string | null;                       // data URL, also set by the example picker
+  onImage: (dataUrl: string | null) => void;
   disabled: boolean;
 }
 
@@ -21,9 +22,8 @@ const SMALL_BUTTON: CSSProperties = {
   cursor: 'pointer',
 };
 
-export default function ImageUpload({ onImage, disabled }: Props) {
+export default function ImageUpload({ preview, onImage, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState(false);
@@ -47,13 +47,10 @@ export default function ImageUpload({ onImage, disabled }: Props) {
     const reader = new FileReader();
     reader.onload = (e) => {
       if (!isLatest()) return;      // replaced or deleted meanwhile
-      const result = e.target?.result as string;
-      setPreview(result);
-      onImage(result.split(',')[1]);
+      onImage(e.target?.result as string);
     };
     reader.onerror = () => {
       if (!isLatest()) return;
-      setPreview(null);
       setProblem('영상을 읽지 못했습니다');
     };
     reader.readAsDataURL(file);
@@ -73,7 +70,6 @@ export default function ImageUpload({ onImage, disabled }: Props) {
   function remove() {
     nextRead();
     setZoomed(false);
-    setPreview(null);
     setProblem(null);
     onImage(null);
   }

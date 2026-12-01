@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/uncertainty.test.mjs lib/messages.test.mjs lib/feedback.test.mjs lib/input.test.mjs lib/highlights.test.mjs"
+    "test": "node --test lib/uncertainty.test.mjs lib/messages.test.mjs lib/feedback.test.mjs lib/input.test.mjs lib/highlights.test.mjs lib/examples.test.mjs lib/trace.test.mjs"
   },
   "dependencies": {
     "next": "16.2.10",

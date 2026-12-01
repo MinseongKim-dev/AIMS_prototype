@@ -60,6 +60,14 @@ if not os.path.exists(KB_DIR + '/kb.npz'):
 ```
 
 ```python
+# 셀 4-B (선택, 한 번): 웹 화면의 예시 영상. test 세트에서 데이터셋마다 closed 3 · open 3, 512px JPEG.
+# examples.zip 을 레포의 public/examples/ 에 풀어 커밋한다. 특정 문항은 --idx 12 40 77
+!python -m demo.export_examples --dataset vqarad --image-root "{IMAGE_ROOT}" -n 6
+!python -m demo.export_examples --dataset slake -n 6
+!zip -qr /content/examples.zip public/examples
+```
+
+```python
 # 셀 5: 앱 (공개 URL 이 만들어진다. 환자를 식별할 수 있는 영상은 올리지 않는다)
 from demo.gradio_app import launch
 launch()
@@ -111,5 +119,6 @@ AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_kb.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_datasets.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_run.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_app.py
+AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_export_examples.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_adapters.py    # torch · peft 가 없으면 건너뜀
 ```
