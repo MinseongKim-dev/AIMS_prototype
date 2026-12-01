@@ -5,15 +5,19 @@ import ImageUpload from '../components/ImageUpload';
 import ConfidenceBadge from '../components/ConfidenceBadge';
 import ResultPanel from '../components/ResultPanel';
 import EvidencePanel from '../components/EvidencePanel';
+import ExamplePicker from '../components/ExamplePicker';
+import PipelineTrace from '../components/PipelineTrace';
 import { errorMessage, resultNote } from '../lib/messages';
 import { EXAMPLES, blockedReason, hasKorean } from '../lib/input';
 import { shownHighlights } from '../lib/highlights';
+import { Example, referenceFor } from '../lib/examples';
+import { createLatest } from '../lib/latest';
 
 interface InferResult {
   baseline_answer: string;
-  uncertainty_score: number;
+  uncertainty_score: number | null;
   gated: boolean;
-  retrieved_evidence: { caption: string; similarity: number } | null;
+  retrieved_evidence: { caption: string; similarity: number; source?: string } | null;
   rag_answer: string;
   cfg_answer: string;
   threshold: number;
@@ -22,7 +26,16 @@ interface InferResult {
   highlights?: string[];
   cfg_applied?: boolean;
   // What was sent for this result: the inputs may be edited afterwards.
-  asked: { dataset: string; question: string };
+  asked: { dataset: string; question: string; reference: Example | null };
+}
+
+function readAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
 
 const DATASETS = [
@@ -40,21 +53,46 @@ type Dataset = (typeof DATASETS)[number]['value'];
 type Mode = (typeof MODES)[number]['value'];
 
 export default function Page() {
-  const [imageB64, setImageB64] = useState<string | null>(null);
+  const [image, setImage] = useState<string | null>(null);   // data URL
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<InferResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dataset, setDataset] = useState<Dataset>('vqarad');
   const [mode, setMode] = useState<Mode>('baseline');
+  const [picked, setPicked] = useState<Example | null>(null);
+  const [nextImage] = useState(createLatest);
 
+  const imageB64 = image ? image.split(',')[1] : null;
   const blocked = blockedReason(imageB64 !== null, question);
 
   // A result belongs to the image it was made from.
-  function changeImage(b64: string | null) {
-    setImageB64(b64);
+  function changeImage(dataUrl: string | null) {
+    setImage(dataUrl);
     setResult(null);
     setError(null);
+  }
+
+  function uploadImage(dataUrl: string | null) {
+    nextImage();                        // an example still loading must not replace the upload
+    setPicked(null);
+    changeImage(dataUrl);
+  }
+
+  async function pickExample(example: Example) {
+    const isLatest = nextImage();
+    setPicked(example);
+    setDataset(example.dataset);
+    setQuestion(example.question);
+    changeImage(null);
+    try {
+      const res = await fetch(`/examples/${example.image}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const dataUrl = await readAsDataUrl(await res.blob());
+      if (isLatest()) changeImage(dataUrl);
+    } catch {
+      if (isLatest()) setError('예시 영상을 불러오지 못했습니다');
+    }
   }
 
   async function run() {
@@ -63,14 +101,16 @@ export default function Page() {
     setResult(null);
     setError(null);
     setMode('baseline');
+    const reference = referenceFor(picked, question);
     try {
       const res = await fetch('/api/infer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: imageB64, question, dataset }),
+        // the example's own label decides closed / open; otherwise the backend guesses from the question
+        body: JSON.stringify({ image: imageB64, question, dataset, answer_type: reference?.answer_type }),
       });
       if (!res.ok) throw new Error(errorMessage(await res.text(), res.status));
-      setResult({ ...(await res.json()), asked: { dataset, question } });
+      setResult({ ...(await res.json()), asked: { dataset, question, reference } });
     } catch (e) {
       setError(e instanceof Error ? e.message : '오류 발생');
     } finally {
@@ -150,6 +190,8 @@ export default function Page() {
       {/* Main */}
       <main style={{ padding: '24px 24px' }}>
 
+        <PipelineTrace loading={loading} result={result} />
+
         {/* Input card */}
         <div
           style={{
@@ -177,13 +219,13 @@ export default function Page() {
           </div>
 
           <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--muted)' }}>
-            영상을 올리고 영어로 질문하세요.
+            영상을 올리거나 예시 영상을 고르고, 영어로 질문하세요.
           </p>
 
           <div className="case-input">
-            <ImageUpload onImage={changeImage} disabled={loading} />
+            <ImageUpload preview={image} onImage={uploadImage} disabled={loading} />
 
-            <div style={{ flex: 1, minWidth: 0,display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div role="group" aria-label="데이터셋" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', marginRight: 4 }}>
                   Dataset
@@ -211,6 +253,12 @@ export default function Page() {
                   </button>
                 ))}
               </div>
+              <ExamplePicker
+                dataset={dataset}
+                selectedId={picked && image ? picked.id : null}
+                onPick={pickExample}
+                disabled={loading}
+              />
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', marginRight: 4 }}>
                   예시 질문
@@ -368,6 +416,23 @@ export default function Page() {
                 </span>
               )}
               <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
+              {result.asked.reference && (
+                <span
+                  title="데이터셋에 기록된 정답입니다. 모델 답과 비교해 보세요."
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--fg)',
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    borderRadius: 20,
+                    padding: '3px 10px',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  <span style={{ color: 'var(--muted)' }}>데이터셋 정답 </span>
+                  <b>{result.asked.reference.answer}</b>
+                </span>
+              )}
               <ConfidenceBadge
                 score={result.uncertainty_score}
                 threshold={result.threshold}
