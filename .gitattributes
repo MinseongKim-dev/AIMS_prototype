@@ -1,0 +1,2 @@
+# A script with Windows line endings does not run in the container.
+docker/*.sh text eol=lf

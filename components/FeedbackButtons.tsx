@@ -11,19 +11,28 @@ interface Props {
 
 export default function FeedbackButtons({ dataset, question, answer, method }: Props) {
   const [voted, setVoted] = useState<1 | -1 | null>(null);
+  const [failed, setFailed] = useState(false);
 
+  // A vote that could not be stored is taken back, so that it can be given again.
   async function vote(v: 1 | -1) {
     if (voted !== null) return;
     setVoted(v);
-    await fetch('/api/feedback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dataset, question, answer, method, vote: v }),
-    });
+    setFailed(false);
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataset, question, answer, method, vote: v }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+    } catch {
+      setVoted(null);
+      setFailed(true);
+    }
   }
 
   return (
-    <div style={{ display: 'flex', gap: 5, marginTop: 'auto', paddingTop: 8 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 'auto', paddingTop: 8 }}>
       <button
         onClick={() => vote(1)}
         disabled={voted !== null}
@@ -66,6 +75,11 @@ export default function FeedbackButtons({ dataset, question, answer, method }: P
       >
         <ThumbIcon up={false} /> 부적절
       </button>
+      {failed && (
+        <span role="alert" style={{ fontSize: 11, color: '#b91c1c' }}>
+          저장하지 못했습니다. 다시 눌러 주세요
+        </span>
+      )}
     </div>
   );
 }

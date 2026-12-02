@@ -1,0 +1,54 @@
+# AIMS VQA backend on one GPU machine. See docker/README.md.
+#
+#   cp docker/.env.example docker/.env      # then fill in the token
+#   docker compose --env-file docker/.env up -d --build
+#   docker compose --env-file docker/.env logs -f aims
+#
+# Behind a Cloudflare Tunnel (lab machine): add --profile tunnel.
+name: aims
+
+services:
+  aims:
+    build:
+      context: .
+      args:
+        AIMS_BASEMENT_REF: ${AIMS_BASEMENT_REF:-9953bf7295257ca81fd864acdff740ceb0e60311}
+    image: aims-vqa-backend:latest
+    restart: unless-stopped
+    # Reachable from this machine only: the public address comes from a tunnel or from the GPU host's own proxy.
+    ports:
+      - "127.0.0.1:${AIMS_PORT:-8000}:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      AIMS_API_TOKEN: ${AIMS_API_TOKEN:?set AIMS_API_TOKEN in docker/.env (openssl rand -hex 32)}
+      # the paths of the adapters, entropy files and knowledge base inside /data are the image's defaults (Dockerfile)
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      # healthy once the model is loaded; the first start downloads about 8 GB, so allow a long start period
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, sys, urllib.request as u; sys.exit(0 if json.load(u.urlopen('http://127.0.0.1:8000/health', timeout=5))['ready'] else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 900s
+
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # empty is fine while this profile is off; cloudflared itself refuses to start without a token
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - aims

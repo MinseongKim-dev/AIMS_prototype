@@ -1,0 +1,6 @@
+# What the HTTP server (demo/serve.py, the Docker image) needs on top of the team requirements.
+# fastapi 0.115 keeps starlette below 0.47; pydantic stays below 2.11 as in demo/requirements.txt.
+fastapi>=0.115,<0.116
+starlette<0.47
+uvicorn
+pydantic<2.11
