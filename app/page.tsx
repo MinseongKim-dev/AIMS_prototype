@@ -6,7 +6,7 @@ import ConfidenceBadge from '../components/ConfidenceBadge';
 import ResultPanel from '../components/ResultPanel';
 import EvidencePanel from '../components/EvidencePanel';
 import ExamplePicker from '../components/ExamplePicker';
-import PipelineTrace from '../components/PipelineTrace';
+import HowItWorks from '../components/HowItWorks';
 import { errorMessage, resultNote } from '../lib/messages';
 import { EXAMPLES, blockedReason, hasKorean } from '../lib/input';
 import { shownHighlights } from '../lib/highlights';
@@ -190,7 +190,14 @@ export default function Page() {
       {/* Main */}
       <main style={{ padding: '24px 24px' }}>
 
-        <PipelineTrace loading={loading} result={result} />
+        <HowItWorks
+          loading={loading}
+          result={result}
+          image={image}
+          dataset={DATASETS.find((d) => d.value === (result?.asked.dataset ?? dataset))?.label ?? ''}
+          question={result ? result.asked.question : question}
+          reference={result?.asked.reference?.answer ?? null}
+        />
 
         {/* Input card */}
         <div
