@@ -32,7 +32,22 @@
   /* Methods */
   --baseline-bar: #64748b;
   --rag-bar: #0284c7;
-  --cfg-bar: #7c3aed;
+  --cfg-bar: var(--fig-expert);
+
+  /* How It Works, colored as in the Expert-CFG figures */
+  --fig-initial: #b42318;
+  --fig-initial-bg: #fdf3f2;
+  --fig-pe: #b45309;
+  --fig-pe-bg: #fef8ef;
+  --fig-expert: #13795b;
+  --fig-expert-bg: #eef8f3;
+  --fig-scaled: #c2410c;
+  --fig-scaled-bg: #fdebdd;
+  --fig-model: #4b55c8;
+  --fig-model-bg: #e8ebfd;
+  --fig-guided-bg: #f0f5fc;
+  --fig-guided: #2f5f9e;
+  --fig-out-bg: #f3f4f6;
 
   /* Shadow */
   --shadow-sm: 0 1px 2px rgba(15,30,55,0.06), 0 1px 4px rgba(15,30,55,0.04);
@@ -57,43 +72,112 @@ body {
   background: var(--accent-light);
 }
 
-/* Pipeline trace: four steps in a row, two by two on narrow screens. */
-.trace-grid {
+/* How It Works. Method diagram (figure 2): five nodes and four arrows on one row, fractions so the zoom bands line up. */
+.method-flow {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: 10fr 3fr 13fr 3fr 10fr 6fr 13fr 3fr 12fr;
+  align-items: start;
 }
 
-.trace-step + .trace-step::before {
-  content: '›';
-  position: absolute;
-  left: -12px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 16px;
-  color: var(--muted-light);
+.flow-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
-@media (max-width: 719px) {
-  .trace-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.method-flow .flow-arrow {
+  height: 64px;
+  margin-top: 22px;
+}
+
+/* Token bars, then the mean-entropy box; the box drops below the tokens on narrow screens. */
+.pe-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 6px;
+}
+
+/* Zoom bands from the PE node (columns 29–39 of 73) and the guided-generation node (45–58) down to the two panels. */
+.zoom-bands {
+  display: block;
+  width: 100%;
+  height: 30px;
+}
+
+.method-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2%;
+}
+
+/* Case card (figure 3): the case beside three columns, then the path bar. */
+.case-grid {
+  display: grid;
+  grid-template-columns: 150px repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.case-flow {
+  display: grid;
+  grid-template-columns: 5fr 2fr 5fr 2fr 5fr;
+  align-items: center;
+}
+
+/* The low-entropy bypass runs between the centres of the first and last boxes (2.5/19 and 16.5/19). */
+.case-bypass {
+  margin: 0 13.2%;
+}
+
+@media (max-width: 899px) {
+  .method-flow,
+  .method-panels,
+  .case-grid,
+  .case-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
-  .trace-step:nth-child(odd)::before {
-    content: none;
+  /* The rotated arrow is as tall as it was wide: give it the room. */
+  .flow-arrow,
+  .method-flow .flow-arrow {
+    height: 56px;
+    margin-top: 0;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .flow-arrow svg {
+    transform: rotate(90deg);
+  }
+
+  .zoom-bands,
+  .case-bypass {
+    display: none;
+  }
+
+  .pe-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pe-grid > :last-child {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
 
-.trace-running {
-  animation: trace-pulse 1.2s ease-in-out infinite;
+.is-running {
+  animation: fig-pulse 1.2s ease-in-out infinite;
 }
 
-@keyframes trace-pulse {
-  50% { border-color: var(--accent-mid); box-shadow: 0 0 0 2px var(--accent-light); }
+@keyframes fig-pulse {
+  50% { box-shadow: 0 0 0 3px var(--accent-light); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trace-running {
+  .is-running {
     animation: none;
   }
 }
