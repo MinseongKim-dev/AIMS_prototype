@@ -46,3 +46,7 @@ next-env.d.ts
 
 # python
 __pycache__/
+!docker/.env.example
+
+# private files for the Docker backend (adapters, knowledge base, entropy.json): never commit
+/data/

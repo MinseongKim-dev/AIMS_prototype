@@ -3,6 +3,8 @@
 영상 한 장과 질문 하나에 대해 Baseline → 불확실성(식 4) → RAG → Expert-CFG 를 실행한다. 화면에서 VQA-RAD / SLAKE 를 고른다.
 모델 · 생성 · 검색 · 하이라이트는 팀 레포의 `phi35cfg` 와 `common` 을 그대로 쓴다. 연구용이며 진단에 쓰지 않는다.
 
+**사이트에 계속 연결해 두려면** Colab 이 아니라 Docker 로 켠다: [docker/README.md](../docker/README.md). 아래는 Colab 으로 돌릴 때(시험 · 임시)의 설명이다.
+
 ## Colab (L4 이상 GPU)
 
 아래 셀은 [AIMS_VQA_Demo.ipynb](AIMS_VQA_Demo.ipynb) 와 같은 순서다. 노트북을 쓰면 따로 붙여 넣지 않아도 된다.
@@ -120,5 +122,7 @@ AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_datasets.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_run.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_app.py
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_export_examples.py
+AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_preflight.py
+AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_serve.py       # fastapi · httpx 가 없으면 건너뜀
 AIMS_BASEMENT=/path/to/aims_basement python demo/tests/test_adapters.py    # torch · peft 가 없으면 건너뜀
 ```

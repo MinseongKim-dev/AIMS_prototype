@@ -1,0 +1,16 @@
+# The image needs demo/ (without tests and notebooks) and docker/entrypoint.sh; the web app and data stay out.
+.git
+.github
+node_modules
+.next
+app
+components
+lib
+public
+docs
+data
+.env*
+docker/.env
+*.ipynb
+**/__pycache__
+demo/tests

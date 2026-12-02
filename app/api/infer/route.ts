@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { backendConfig, backendHeaders } from '../../../lib/backend';
+import { backendProblem } from '../../../lib/messages';
+
+// Seconds. The Vercel plan decides what is allowed (Settings > Functions); the answer of a question the model is
+// unsure about takes three generations, so measure it with docker/smoke.py. The fetch gives up a little earlier.
+export const maxDuration = 60;
+const BACKEND_TIMEOUT_MS = 55_000;
 
 // Gate of the mock only; the real backend sends its own per-dataset threshold.
 const MOCK_THRESHOLD = 1.5;
@@ -72,17 +79,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'question required' }, { status: 400 });
   }
 
-  const backend = process.env.AIMS_BACKEND_URL;
+  const backend = backendConfig();
   if (backend) {
-    const upstream = await fetch(`${backend}/infer`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // dataset and answer_type are optional: JSON.stringify drops them when undefined and the backend takes its default
-      body: JSON.stringify({ image: image ?? '', question, dataset, answer_type }),
-    });
+    let upstream: Response;
+    try {
+      upstream = await fetch(`${backend.url}/infer`, {
+        method: 'POST',
+        headers: backendHeaders(backend.token),
+        // dataset and answer_type are optional: JSON.stringify drops them when undefined and the backend takes its default
+        body: JSON.stringify({ image: image ?? '', question, dataset, answer_type }),
+        signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+      });
+    } catch (e) {
+      const timedOut = e instanceof Error && e.name === 'TimeoutError';
+      console.error('analysis server not reachable:', e);
+      return NextResponse.json(
+        { error: backendProblem(null, timedOut ? 'timeout' : 'unreachable') },
+        { status: timedOut ? 504 : 502 },
+      );
+    }
     if (!upstream.ok) {
-      const text = await upstream.text();
-      return NextResponse.json({ error: text }, { status: upstream.status });
+      const detail = await upstream.text();
+      console.error(`analysis server answered ${upstream.status}:`, detail.slice(0, 500));
+      return NextResponse.json({ error: backendProblem(upstream.status, detail) }, { status: upstream.status });
     }
     return NextResponse.json(await upstream.json());
   }

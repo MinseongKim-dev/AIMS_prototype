@@ -6,6 +6,7 @@ import ConfidenceBadge from '../components/ConfidenceBadge';
 import ResultPanel from '../components/ResultPanel';
 import EvidencePanel from '../components/EvidencePanel';
 import ExamplePicker from '../components/ExamplePicker';
+import BackendStatus from '../components/BackendStatus';
 import HowItWorks from '../components/HowItWorks';
 import { errorMessage, resultNote } from '../lib/messages';
 import { EXAMPLES, blockedReason, hasKorean } from '../lib/input';
@@ -159,6 +160,7 @@ export default function Page() {
               </span>
             </div>
             <span
+              className="hdr-secondary"
               style={{
                 fontSize: 11,
                 color: 'var(--muted)',
@@ -171,7 +173,9 @@ export default function Page() {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BackendStatus />
             <span
+              className="hdr-secondary"
               style={{
                 fontSize: 11,
                 color: 'var(--muted-light)',
@@ -225,8 +229,11 @@ export default function Page() {
             <div style={{ flex: 1, height: 1, background: 'var(--border-light)' }} />
           </div>
 
-          <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--muted)' }}>
+          <p style={{ margin: '0 0 4px', fontSize: 13, color: 'var(--muted)' }}>
             영상을 올리거나 예시 영상을 고르고, 영어로 질문하세요.
+          </p>
+          <p style={{ margin: '0 0 12px', fontSize: 11.5, color: 'var(--muted-light)' }}>
+            연구용 데모이며 진단에 쓰지 않습니다. 환자를 식별할 수 있는 영상은 올리지 마세요.
           </p>
 
           <div className="case-input">
