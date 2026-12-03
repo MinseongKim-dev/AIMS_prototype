@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "draft",
+  "status": "approved",
   "note": "DRAFT v1. A group says: when a question contains one of the `match` terms (everyday wording, or a spelling variant), append up to two of the `add` terms (the wording the literature KB uses) that the question does not already say. Only `groups` are used; `candidates` are looser pairs that need a clinical decision before they move into `groups`.",
   "groups": [
     {

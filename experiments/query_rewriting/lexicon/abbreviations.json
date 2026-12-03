@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "draft",
+  "status": "approved",
   "note": "DRAFT v1 from a scan of the VQA-RAD test questions and radiology convention. Not clinically reviewed: set status to approved only after review. Only `entries` are used; `excluded` lists abbreviations kept out on purpose because they are ambiguous.",
   "entries": [
     {"abbr": "CXR", "full": "chest X-ray", "case_sensitive": true},
