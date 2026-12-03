@@ -1,0 +1,201 @@
+{
+  "version": 1,
+  "status": "draft",
+  "note": "DRAFT v1. A group says: when a question contains one of the `match` terms (everyday wording, or a spelling variant), append up to two of the `add` terms (the wording the literature KB uses) that the question does not already say. Only `groups` are used; `candidates` are looser pairs that need a clinical decision before they move into `groups`.",
+  "groups": [
+    {
+      "match": [
+        "enlarged heart",
+        "heart enlarged"
+      ],
+      "add": [
+        "cardiomegaly",
+        "cardiac enlargement"
+      ]
+    },
+    {
+      "match": [
+        "pleural fluid"
+      ],
+      "add": [
+        "pleural effusion"
+      ]
+    },
+    {
+      "match": [
+        "collapsed lung"
+      ],
+      "add": [
+        "pneumothorax"
+      ]
+    },
+    {
+      "match": [
+        "brain bleed"
+      ],
+      "add": [
+        "intracranial hemorrhage",
+        "intracerebral hemorrhage"
+      ]
+    },
+    {
+      "match": [
+        "kidney stone"
+      ],
+      "add": [
+        "renal calculus",
+        "nephrolithiasis"
+      ]
+    },
+    {
+      "match": [
+        "gallstone"
+      ],
+      "add": [
+        "cholelithiasis"
+      ]
+    },
+    {
+      "match": [
+        "blood clot"
+      ],
+      "add": [
+        "thrombus"
+      ]
+    },
+    {
+      "match": [
+        "broken bone"
+      ],
+      "add": [
+        "fracture"
+      ]
+    },
+    {
+      "match": [
+        "x-ray",
+        "xray",
+        "x ray",
+        "radiograph"
+      ],
+      "add": [
+        "x-ray",
+        "radiograph"
+      ]
+    },
+    {
+      "match": [
+        "ct scan",
+        "cat scan"
+      ],
+      "add": [
+        "computed tomography scan"
+      ]
+    },
+    {
+      "match": [
+        "liver"
+      ],
+      "add": [
+        "hepatic"
+      ]
+    },
+    {
+      "match": [
+        "kidney"
+      ],
+      "add": [
+        "renal"
+      ]
+    },
+    {
+      "match": [
+        "lung"
+      ],
+      "add": [
+        "pulmonary"
+      ]
+    },
+    {
+      "match": [
+        "heart"
+      ],
+      "add": [
+        "cardiac"
+      ]
+    },
+    {
+      "match": [
+        "stomach"
+      ],
+      "add": [
+        "gastric"
+      ]
+    }
+  ],
+  "candidates": [
+    {
+      "match": [
+        "free air"
+      ],
+      "add": [
+        "pneumoperitoneum"
+      ],
+      "why": "only in an abdominal context; in the chest it can mean pneumothorax"
+    },
+    {
+      "match": [
+        "mass"
+      ],
+      "add": [
+        "lesion"
+      ],
+      "why": "often used interchangeably but not strictly equivalent"
+    },
+    {
+      "match": [
+        "tumor"
+      ],
+      "add": [
+        "neoplasm"
+      ],
+      "why": "neoplasm also covers benign growths"
+    },
+    {
+      "match": [
+        "swelling"
+      ],
+      "add": [
+        "edema"
+      ],
+      "why": "close, not identical"
+    },
+    {
+      "match": [
+        "heart size"
+      ],
+      "add": [
+        "cardiac silhouette"
+      ],
+      "why": "the silhouette is what a radiograph shows"
+    },
+    {
+      "match": [
+        "brain"
+      ],
+      "add": [
+        "cerebral"
+      ],
+      "why": "cerebral is narrower than brain"
+    },
+    {
+      "match": [
+        "abnormal"
+      ],
+      "add": [
+        "pathologic"
+      ],
+      "why": "different strength of claim"
+    }
+  ]
+}
