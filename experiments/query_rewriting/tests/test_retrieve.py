@@ -129,5 +129,18 @@ def test_a_trial_run_with_limit():
         assert len(json.loads((Path(d) / 'rag_vqarad_peir_roco_trainqa_v2_B.json').read_text())) == 12
 
 
+def test_a_trial_run_is_checked_against_the_same_first_rows_of_the_released_file():
+    with tempfile.TemporaryDirectory() as d:
+        _run(d, conditions=('A',))
+        released = Path(d) / 'rag_vqarad_peir_roco_trainqa_v2_A.json'            # the full 451 rows
+        s = _run(Path(d) / 'trial', conditions=('A',), limit=5, released=released)
+        assert s['n'] == 5 and s['parity']['n'] == 5 and s['parity']['top1_caption_rate'] == 1.0
+        recs = json.loads(released.read_text())
+        recs[2]['question'] = 'another question'
+        released.write_text(json.dumps(recs))
+        with raises(ValueError, match='another question'):
+            _run(Path(d) / 'trial2', conditions=('A',), limit=5, released=released)
+
+
 if __name__ == '__main__':
     run(globals())
