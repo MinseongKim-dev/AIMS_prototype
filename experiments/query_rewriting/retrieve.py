@@ -132,7 +132,10 @@ def run_dataset(dataset, enc, kb, hl_index, lex, out_dir, image_root=None, slake
         files[name] = {'file': path.name, 'sha256': sha256_file(path)}
         detail[name] = {'mode': mode, 'query': which, 'top': top, 'scores': scores}
         if name == 'A' and released:
-            parity = compare_with_released(out, json.loads(Path(released).read_text(encoding='utf-8')))
+            released_rows = json.loads(Path(released).read_text(encoding='utf-8'))
+            if limit:                       # a trial holds the first N rows: compare those, not all of the released file
+                released_rows = released_rows[:limit]
+            parity = compare_with_released(out, released_rows)
             (out_dir / f'parity_{dataset}.json').write_text(json.dumps(parity, indent=1), encoding='utf-8')
             summary['parity'] = parity
             if parity['top1_caption_rate'] < min_parity:
