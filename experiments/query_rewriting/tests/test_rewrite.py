@@ -90,10 +90,11 @@ def _write_lexicon(d, abbr_status='approved', syn_status='approved', abbr=None, 
 
 
 def test_a_draft_lexicon_is_refused_unless_allowed():
-    assert LEX.status == 'draft'
-    with raises(ValueError, match='draft'):
-        rw.load_lexicon(require_approved=True)
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory() as d:          # temporary lexicons: the real one may be draft or frozen
+        _write_lexicon(d, abbr_status='draft', syn_status='draft')
+        with raises(ValueError, match='draft'):
+            rw.load_lexicon(d, require_approved=True)
+        assert rw.load_lexicon(d).status == 'draft'
         _write_lexicon(d)
         approved = rw.load_lexicon(d, require_approved=True)
         assert approved.status == 'approved' and len(approved.sha256) == 64

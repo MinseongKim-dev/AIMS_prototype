@@ -99,6 +99,7 @@ Vercel 은 인터넷에서 돌기 때문에 서버가 **공개 HTTPS 주소**를
 - **연구실 머신, 도메인이 있을 때 — Cloudflare 이름 터널(무료)**: Cloudflare Zero Trust → Networks → Tunnels 에서 터널을 만들고 토큰을 복사 →
   Public Hostname 의 서비스를 `http://aims:8000` 으로 → 토큰을 `docker/.env` 의 `TUNNEL_TOKEN` 에 → `docker compose --env-file docker/.env --profile tunnel up -d`.
 - **연구실 머신, 도메인이 없을 때 — ngrok 무료 고정 도메인 1개**: 호스트에서 `ngrok http --url=<내 고정 도메인> 8000` (옵션 이름은 ngrok 버전에 따라 `--domain` 일 수 있다). 서버 토큰이 있으니 주소가 알려져도 GPU 를 쓸 수 없다.
+  호스트에서 직접 돌리는 대신 `docker/.env` 에 `NGROK_AUTHTOKEN` · `NGROK_DOMAIN` 을 적고 `--profile ngrok` 으로 컨테이너로 띄울 수도 있다(아래 6-B). 같은 도메인은 한 곳에서만 쓸 수 있으니 호스트의 ngrok 프로세스는 끈다.
 
 그다음 Vercel 대시보드 → Settings → Environment Variables 에 **Production 과 Preview** 로:
 
@@ -121,6 +122,37 @@ tail -n 20 data/feedback/feedback.jsonl                   # 모인 평가
 ```
 
 서버는 한 번에 한 질문만 처리한다. 이미 3건이 처리 중이거나 기다리면 `다른 요청을 처리하는 중입니다` 로 거절한다(`AIMS_MAX_PENDING` 로 바꿀 수 있다).
+
+## 6-B. 하루만 켜기 — VM 은 평소에 꺼 두고 그날만 켜기
+
+GPU VM 요금은 **켜져 있는 시간**에 붙는다. 사이트를 발표 당일 같은 하루만 쓴다면 그 전에는 VM 을 꺼 둔다. Vercel 이 ngrok 고정 도메인을 부르므로 VM 의 외부 IP 가 바뀌어도 사이트 설정은 그대로다.
+
+**한 번만 해 두기** (VM 이 켜져 있을 때)
+
+```bash
+# docker/.env 에 NGROK_AUTHTOKEN, NGROK_DOMAIN(https:// 없이, Vercel 의 AIMS_BACKEND_URL 과 같은 도메인) 을 적는다
+docker compose --env-file docker/.env --profile ngrok up -d --build
+systemctl is-enabled docker        # enabled 여야 VM 이 부팅될 때 Docker 가 함께 올라온다
+```
+
+`aims` 와 `ngrok` 둘 다 `restart: unless-stopped` 라서, 이후에는 **VM 을 켜기만 하면** 컨테이너와 터널이 저절로 올라온다(SSH 불필요).
+호스트에서 따로 돌리던 `ngrok` 프로세스가 있으면 끈다.
+
+**꺼 두기 전에**
+
+1. `data/` 를 백업한다: `adapters/`, `entropy/`, `kb/`, `feedback/feedback.jsonl` (기반 모델 · `hf/` · `assets/` 는 다시 받을 수 있다).
+2. 결제 화면에서 남은 크레딧과 **만료일**을 확인한다. 무료 체험 계정은 크레딧이 소진되거나 기간이 끝나면 리소스가 멈추거나 삭제될 수 있다.
+   22일 전에 그럴 수 있다면 유료 결제 계정으로 전환한다(남은 크레딧은 만료일까지 유지된다고 안내되어 있다).
+3. VM 을 **중지(stop)** 한다. GPU · CPU 요금이 멈추고 디스크 요금만 남는다. **삭제**하면 디스크까지 지워지니 22일까지는 중지만 한다.
+
+**전날 저녁 — 켜기와 점검**
+
+1. VM 시작 → 몇 분 뒤 `docker compose --env-file docker/.env ps` 에서 `aims` 가 `healthy` (모델 로딩에 1~3분, 처음 켠 뒤에는 더 걸릴 수 있다).
+2. `python docker/smoke.py --url https://<NGROK_DOMAIN> --token "<AIMS_API_TOKEN>" --examples 6` (4번과 같다. 주소만 공개 도메인).
+3. 사이트에 `분석 서버 연결됨` 이 보이는지 확인한다.
+
+**당일 이후**: 7번 절차로 정리하고 VM 을 중지하거나 삭제한다.
+하루 비용은 GCP 가격 계산기에서 VM 지역의 L4 시간당 요금 × 켜 둘 시간으로 본다. 스팟(선점형) VM 은 싸지만 발표 도중 회수될 수 있어 권하지 않는다.
 
 ## 7. 12월 22일에 끝낼 때
 
