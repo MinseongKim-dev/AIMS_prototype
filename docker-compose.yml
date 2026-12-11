@@ -5,6 +5,7 @@
 #   docker compose --env-file docker/.env logs -f aims
 #
 # Behind a Cloudflare Tunnel (lab machine): add --profile tunnel.
+# Behind an ngrok static domain (e.g. a GPU VM that is switched on for a day): add --profile ngrok.
 name: aims
 
 services:
@@ -50,5 +51,18 @@ services:
     environment:
       # empty is fine while this profile is off; cloudflared itself refuses to start without a token
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - aims
+
+  ngrok:
+    profiles: ["ngrok"]
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    # Starts together with the backend whenever the machine boots, so switching the VM on is all that is needed.
+    # The website keeps using the same static domain, whatever address the VM gets.
+    command: http --url=${NGROK_DOMAIN:-} aims:8000
+    environment:
+      # empty is fine while this profile is off; ngrok itself refuses to start without a token and a domain
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
     depends_on:
       - aims
